@@ -46,9 +46,3 @@ HELP.md.bak
 .env.*.local
 *.pem
 *.key
-
-# Local override config
-application-local.yml
-application-local.properties
-application-local-*.yml
-application-local-*.properties

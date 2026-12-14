@@ -1,0 +1,49 @@
+# -----------------------------------------------------------------------
+# LOCAL CONFIG — committed on purpose: this repo is a POC / accelerator demo.
+# Contains demo-environment credentials only. NEVER commit a private key.
+# Spring Boot loads it automatically via spring.profiles.active=local
+# (set in application.yml).
+#
+# CONNECTIVITY — Spring Boot runs on Windows; the VMs are on 10.4.20.x.
+# Twingate routes are WSL-only, so Windows processes (Java) cannot reach the
+# VMs directly. Open THREE WSL terminals before starting the app:
+#
+#   Terminal 1 (TDC REST API):   ssh -N -L 11480:localhost:11480 work-admin@10.4.20.156
+#   Terminal 2 (TDC SFTP/SSH):   ssh -N -L 2222:localhost:22     work-admin@10.4.20.156
+#   Terminal 3 (PostgreSQL):     ssh -N -L 5433:localhost:5432   work-admin@10.4.20.136
+#
+# WSL2 forwards these to Windows localhost:11480 / :2222 / :5433.
+# NOTE: TDC uses plain HTTP — always http://, never https://.
+# -----------------------------------------------------------------------
+tdc:
+  base-url: http://localhost:11480        # tunnel 1
+  api-path: /MM/rest/v1
+
+  auth:
+    username: Administrator
+    password: Administrator
+
+  # --- TODO: confirm these three IDs against YOUR TDC (see README "One-time TDC setup").
+  # The values below are the ones from the README; they differ if the models were
+  # re-created. In the TDC browser URL: objectId=-1_XX  /  configId=-1_XX
+  harvested-model-content-id: "-1_56"     # PostgreSQL (JDBC) model  - "the dots"
+  lineage-model-content-id:   "-1_39"     # Data Mapping Script model - "the lines"
+  config-id:                  "-1_4"      # Configuration containing both models
+
+  # SFTP delivery of the generated lineage SQL to the TDC VM.
+  # Key-based auth (same key you use for ssh in WSL). No password needed.
+  ssh:
+    host: localhost                        # tunnel 2
+    port: 2222
+    username: work-admin
+    # The key lives inside WSL; Windows Java reads it through the WSL UNC share.
+    private-key-path: '\\wsl.localhost\Ubuntu\home\melvtan\.ssh\id_rsa'
+    # passphrase:                          # only if the key is passphrase-protected (it is not)
+    remote-sql-path: /home/work-admin/SQL/customer_pipeline.sql
+
+spring:
+  datasource:
+    # tunnel 3 (localhost:5433 -> 10.4.20.136:5432). 5433 avoids clashing with a local Postgres.
+    url: jdbc:postgresql://localhost:5433/talend_db
+    username: talend_admin
+    password: admin
